@@ -325,3 +325,7 @@ a { color: inherit; }
   .qf-hero-solo { padding: 34px 0 32px; }
   .qf-downloads-1, .qf-downloads-2 { grid-template-columns: 1fr; }
 }
+
+/* two-up screenshot row */
+.qf-shots-2 { grid-template-columns: repeat(2, 1fr); max-width: 620px; }
+@media (max-width: 900px) { .qf-shots-2 { grid-template-columns: 1fr; } }
