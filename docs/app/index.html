@@ -1,0 +1,298 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام الحضور والإجازات</title>
+<style>
+:root{--p:#0f766e;--pd:#115e59;--bg:#f3f6f8;--c:#fff;--t:#16232b;--m:#64748b;--b:#e2e8f0;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--t);font-size:15px}
+button,input,select,textarea{font:inherit}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(135deg,#0f766e,#164e63)}
+.card{background:var(--c);border-radius:14px;padding:18px;box-shadow:0 1px 3px #0001;border:1px solid var(--b)}
+.login .card{width:100%;max-width:380px;padding:28px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}.m{color:var(--m);font-size:13px}
+label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--b);border-radius:9px;background:#fff}
+button{border:0;border-radius:9px;padding:10px 16px;cursor:pointer;background:var(--p);color:#fff;font-weight:600}
+button:hover{background:var(--pd)}button.s{background:#e6f2f1;color:var(--pd)}button.r{background:#fee2e2;color:var(--bad)}button.g{background:#dcfce7;color:#15803d}button:disabled{opacity:.5;cursor:default}
+.err{color:var(--bad);font-size:13px;margin-top:8px;min-height:18px}
+.demo{margin-top:16px;font-size:12px;color:var(--m);line-height:1.9}.demo b{cursor:pointer;color:var(--p)}
+header{background:var(--c);border-bottom:1px solid var(--b);padding:10px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header .logo{font-weight:800;color:var(--p)}header .sp{flex:1}
+.bell{position:relative;background:#e6f2f1;color:var(--pd);padding:8px 12px}.bell i{position:absolute;top:-6px;left:-6px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;font-style:normal;padding:1px 6px}
+nav{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:var(--c);border-bottom:1px solid var(--b)}
+nav button{background:transparent;color:var(--m);white-space:nowrap}nav button.on{background:var(--p);color:#fff}
+main{max-width:1000px;margin:16px auto;padding:0 16px;display:grid;gap:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat b{display:block;font-size:26px}.stat span{color:var(--m);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--b)}th{color:var(--m);font-weight:600;font-size:12px}
+.tw{overflow-x:auto}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.present,.approved,.ok{background:#dcfce7;color:#15803d}.late,.pending,.warn{background:#fef3c7;color:#b45309}.absent,.rejected,.bad{background:#fee2e2;color:#b91c1c}.leave,.notyet,.weekend{background:#e0e7ff;color:#4338ca}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:130px}
+.big{font-size:40px;font-weight:800;text-align:center;letter-spacing:2px}
+.bar{height:8px;background:var(--b);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--p)}
+.n{border-bottom:1px solid var(--b);padding:10px 0}.n.u{background:#f0fdfa;margin:0 -18px;padding:10px 18px}.n b{display:block}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#16232b;color:#fff;padding:12px 18px;border-radius:10px;z-index:9;max-width:90%}
+.pay{border:1px solid var(--b);border-radius:12px;padding:14px;margin-bottom:10px}.pay .l{display:flex;justify-content:space-between;padding:3px 0}
+@media print{header,nav,button{display:none}}
+</style></head><body><div id="app"></div>
+<script>
+const TZ = 'Africa/Cairo', WORK_START = '09:00', GRACE_MIN = 15, WORK_END = '17:00';
+const LEAVE_TYPES = { annual: 'اعتيادية', sick: 'مرضية', emergency: 'عارضة', unpaid: 'بدون مرتب' };
+const QUOTA = { annual: 21, sick: 15, emergency: 6, unpaid: 999 };
+
+const h53=(s)=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(16)};
+const rb=n=>Array.from({length:n},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
+const hash = (p, s = rb(8)) => s + ':' + h53(s+p);
+const check = (p, h) => { const [s] = h.split(':'); return hash(p, s) === h; };
+const uid = () => rb(5);
+const fmtDate = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+const today = () => fmtDate(new Date());
+const nowTime = () => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const dow = s => new Date(s + 'T12:00:00Z').getUTCDay(); // 5=Fri 6=Sat weekend
+const isWork = s => ![5, 6].includes(dow(s));
+const addDays = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const workDays = (a, b) => { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (isWork(d)) n++; return n; };
+
+function seed() {
+  const users = [
+    ['m1', 'manager', 'أ. منى الشريف', 'manager', 'الإدارة', 'مديرة الموارد البشرية', 30000],
+    ['e1', 'ahmed', 'أحمد سمير', 'employee', 'المبيعات', 'مندوب مبيعات', 12000],
+    ['e2', 'sara', 'سارة عادل', 'employee', 'المحاسبة', 'محاسبة', 14000],
+    ['e3', 'omar', 'عمر خالد', 'employee', 'التسويق', 'مصمم', 11000],
+    ['e4', 'nour', 'نور حسن', 'employee', 'خدمة العملاء', 'ممثل خدمة عملاء', 9500],
+    ['e5', 'youssef', 'يوسف مجدي', 'employee', 'المبيعات', 'مدير حساب', 15000],
+  ].map(([id, username, name, role, dept, title, salary]) => ({ id, username, name, role, dept, title, salary, pass: hash('1234'), joined: '2024-03-01', active: true }));
+  const db = { users, attendance: [], leaves: [], notifications: [], deductions: [], payslips: [], sessions: {}, audit: [] };
+  let seedN = 7; const rnd = () => (seedN = (seedN * 9301 + 49297) % 233280) / 233280;
+  const t = today();
+  for (let i = 45; i >= 1; i--) {
+    const d = addDays(t, -i); if (!isWork(d)) continue;
+    for (const u of users) {
+      const r = rnd(); if (r < 0.05) continue;
+      const late = r > 0.8, inM = (late ? 9 * 60 + 20 + Math.floor(rnd() * 40) : 8 * 60 + 50 + Math.floor(rnd() * 20));
+      const outM = 17 * 60 + Math.floor(rnd() * 50);
+      const f = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      db.attendance.push({ id: uid(), userId: u.id, date: d, in: f(inM), out: f(outM) });
+    }
+  }
+  db.leaves.push({ id: uid(), userId: 'e2', type: 'annual', from: addDays(t, 5), to: addDays(t, 8), days: workDays(addDays(t, 5), addDays(t, 8)), reason: 'سفر عائلي', status: 'pending', created: t });
+  db.leaves.push({ id: uid(), userId: 'e3', type: 'sick', from: addDays(t, -12), to: addDays(t, -11), days: workDays(addDays(t, -12), addDays(t, -11)), reason: 'نزلة برد', status: 'approved', comment: 'سلامتك', created: addDays(t, -13) });
+  db.notifications.push({ id: uid(), userId: 'e3', kind: 'leave', title: 'تمت الموافقة على إجازتك', body: 'إجازة مرضية - سلامتك', date: new Date().toISOString(), read: true });
+  return db;
+}
+let db = JSON.parse(localStorage.getItem('hrdemo')||'null') || seed();
+const save = () => localStorage.setItem('hrdemo', JSON.stringify(db));
+save();
+const notify = (userId, kind, title, body) => db.notifications.push({ id: uid(), userId, kind, title, body, date: new Date().toISOString(), read: false });
+const user = id => db.users.find(u => u.id === id);
+const pub = u => ({ id: u.id, username: u.username, name: u.name, role: u.role, dept: u.dept, title: u.title, salary: u.salary, joined: u.joined, active: u.active });
+const leaveOn = (uidv, d) => db.leaves.find(l => l.userId === uidv && l.status === 'approved' && l.from <= d && d <= l.to);
+const usedDays = (uidv, type) => db.leaves.filter(l => l.userId === uidv && l.type === type && l.status !== 'rejected' && l.from.slice(0, 4) === today().slice(0, 4)).reduce((s, l) => s + l.days, 0);
+const lateMin = r => Math.max(0, mins(r.in) - mins(WORK_START));
+const isLate = r => lateMin(r) > GRACE_MIN;
+
+const routes = [];
+const R = (m, p, roleNeeded, fn) => routes.push({ m, re: new RegExp('^' + p.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), roleNeeded, fn });
+
+R('POST', '/api/login', false, (q, b) => {
+  const u = db.users.find(x => x.username === String(b.username || '').trim().toLowerCase() && x.active);
+  if (!u || !check(String(b.password || ''), u.pass)) throw [401, 'اسم المستخدم أو كلمة المرور غير صحيحة'];
+  const token = rb(24); db.sessions[token] = u.id; save(); return { token, user: pub(u) };
+});
+R('GET', '/api/me', 'any', (q, b, me) => ({ user: pub(me), unread: db.notifications.filter(n => n.userId === me.id && !n.read).length, workStart: WORK_START, workEnd: WORK_END, grace: GRACE_MIN, leaveTypes: LEAVE_TYPES }));
+
+R('GET', '/api/attendance/today', 'any', (q, b, me) => {
+  const rec = db.attendance.find(a => a.userId === me.id && a.date === today());
+  return { date: today(), now: nowTime(), record: rec || null, onLeave: !!leaveOn(me.id, today()), weekend: !isWork(today()) && !true };
+});
+R('POST', '/api/attendance/checkin', 'any', (q, b, me) => {
+  const d = today(); if (!isWork(d) && !true) throw [400, 'اليوم إجازة أسبوعية'];
+  if (leaveOn(me.id, d)) throw [400, 'أنت في إجازة معتمدة اليوم'];
+  if (db.attendance.find(a => a.userId === me.id && a.date === d)) throw [400, 'سجلت الحضور بالفعل'];
+  const rec = { id: uid(), userId: me.id, date: d, in: nowTime(), out: null }; db.attendance.push(rec); save();
+  return { record: rec, late: isLate(rec), lateMin: lateMin(rec) };
+});
+R('POST', '/api/attendance/checkout', 'any', (q, b, me) => {
+  const rec = db.attendance.find(a => a.userId === me.id && a.date === today());
+  if (!rec) throw [400, 'لم تسجل الحضور اليوم']; if (rec.out) throw [400, 'سجلت الانصراف بالفعل'];
+  rec.out = nowTime(); save(); return { record: rec };
+});
+function monthRows(userId, month) {
+  const rows = []; const t = today();
+  for (let d = month + '-01'; d.slice(0, 7) === month && d <= t; d = addDays(d, 1)) {
+    const rec = db.attendance.find(a => a.userId === userId && a.date === d);
+    const lv = leaveOn(userId, d);
+    let status = !isWork(d) ? 'weekend' : lv ? 'leave' : rec ? (isLate(rec) ? 'late' : 'present') : (d === t ? 'notyet' : 'absent');
+    const hours = rec && rec.out ? +((mins(rec.out) - mins(rec.in)) / 60).toFixed(1) : null;
+    rows.push({ date: d, status, in: rec?.in || null, out: rec?.out || null, hours, lateMin: rec ? lateMin(rec) : 0 });
+  }
+  return rows.reverse();
+}
+const summarize = rows => ({ present: rows.filter(r => r.status === 'present' || r.status === 'late').length, late: rows.filter(r => r.status === 'late').length, absent: rows.filter(r => r.status === 'absent').length, leave: rows.filter(r => r.status === 'leave').length, hours: +rows.reduce((s, r) => s + (r.hours || 0), 0).toFixed(1) });
+R('GET', '/api/attendance', 'any', (q, b, me) => {
+  const id = me.role === 'manager' && q.user ? q.user : me.id; const month = q.month || today().slice(0, 7);
+  const rows = monthRows(id, month); return { user: pub(user(id)), month, rows, summary: summarize(rows) };
+});
+R('GET', '/api/leaves/balance', 'any', (q, b, me) => ({ balance: Object.keys(QUOTA).filter(k => k !== 'unpaid').map(k => ({ type: k, name: LEAVE_TYPES[k], quota: QUOTA[k], used: usedDays(me.id, k) })) }));
+R('GET', '/api/leaves', 'any', (q, b, me) => {
+  const list = db.leaves.filter(l => me.role === 'manager' || l.userId === me.id).sort((a, c) => c.created.localeCompare(a.created) || c.id.localeCompare(a.id));
+  return { leaves: list.map(l => ({ ...l, typeName: LEAVE_TYPES[l.type], userName: user(l.userId)?.name, dept: user(l.userId)?.dept })) };
+});
+R('POST', '/api/leaves', 'any', (q, b, me) => {
+  if (!LEAVE_TYPES[b.type]) throw [400, 'نوع الإجازة غير صحيح'];
+  if (!/^\d{4}-\d\d-\d\d$/.test(b.from) || !/^\d{4}-\d\d-\d\d$/.test(b.to) || b.to < b.from) throw [400, 'التواريخ غير صحيحة'];
+  if (b.from < today()) throw [400, 'لا يمكن طلب إجازة بتاريخ سابق'];
+  const days = workDays(b.from, b.to); if (!days) throw [400, 'الفترة كلها عطلة أسبوعية'];
+  if (db.leaves.some(l => l.userId === me.id && l.status !== 'rejected' && l.from <= b.to && b.from <= l.to)) throw [400, 'عندك طلب إجازة آخر في نفس الفترة'];
+  if (usedDays(me.id, b.type) + days > QUOTA[b.type]) throw [400, 'رصيدك من هذا النوع لا يكفي'];
+  const l = { id: uid(), userId: me.id, type: b.type, from: b.from, to: b.to, days, reason: String(b.reason || '').slice(0, 300), status: 'pending', created: today() };
+  db.leaves.push(l);
+  db.users.filter(u => u.role === 'manager').forEach(m => notify(m.id, 'leave', 'طلب إجازة جديد', `${me.name} - ${LEAVE_TYPES[b.type]} - ${days} يوم`));
+  save(); return { leave: l };
+});
+R('POST', '/api/leaves/:id/decision', 'manager', (q, b, me, p) => {
+  const l = db.leaves.find(x => x.id === p.id); if (!l) throw [404, 'الطلب غير موجود']; if (l.status !== 'pending') throw [400, 'تم البت في هذا الطلب'];
+  l.status = b.approve ? 'approved' : 'rejected'; l.comment = String(b.comment || '').slice(0, 300); l.decidedBy = me.id;
+  notify(l.userId, 'leave', b.approve ? 'تمت الموافقة على إجازتك' : 'تم رفض طلب إجازتك', `${LEAVE_TYPES[l.type]} من ${l.from} إلى ${l.to}` + (l.comment ? ` - ${l.comment}` : ''));
+  save(); return { leave: l };
+});
+R('GET', '/api/notifications', 'any', (q, b, me) => ({ notifications: db.notifications.filter(n => n.userId === me.id).sort((a, c) => c.date.localeCompare(a.date)).slice(0, 60) }));
+R('POST', '/api/notifications/read', 'any', (q, b, me) => { db.notifications.filter(n => n.userId === me.id).forEach(n => n.read = true); save(); return {}; });
+
+R('GET', '/api/employees', 'manager', () => ({ employees: db.users.map(pub) }));
+R('POST', '/api/employees', 'manager', (q, b) => {
+  const username = String(b.username || '').trim().toLowerCase(); if (!/^[a-z0-9_.]{3,20}$/.test(username)) throw [400, 'اسم المستخدم 3 إلى 20 حرف إنجليزي أو أرقام'];
+  if (db.users.some(u => u.username === username)) throw [400, 'اسم المستخدم مستخدم قبل كده'];
+  if (!b.name || !(+b.salary > 0) || String(b.password || '').length < 4) throw [400, 'الاسم والمرتب وكلمة مرور (4 أحرف على الأقل) مطلوبة'];
+  const u = { id: uid(), username, name: String(b.name).slice(0, 60), role: b.role === 'manager' ? 'manager' : 'employee', dept: String(b.dept || 'عام').slice(0, 40), title: String(b.title || '').slice(0, 60), salary: +b.salary, pass: hash(String(b.password)), joined: today(), active: true };
+  db.users.push(u); notify(u.id, 'info', 'أهلاً بك', 'تم إنشاء حسابك في نظام الحضور'); save(); return { employee: pub(u) };
+});
+R('POST', '/api/deductions', 'manager', (q, b, me) => {
+  const u = user(b.userId); if (!u) throw [400, 'الموظف غير موجود']; const amount = +b.amount; if (!(amount > 0)) throw [400, 'المبلغ غير صحيح'];
+  const reason = String(b.reason || '').trim(); if (!reason) throw [400, 'سبب الخصم مطلوب'];
+  const d = { id: uid(), userId: u.id, amount, reason, date: today(), by: me.id }; db.deductions.push(d);
+  notify(u.id, 'deduction', `تم تسجيل خصم ${amount} ج.م`, `السبب: ${reason}`); save(); return { deduction: d };
+});
+R('GET', '/api/deductions', 'any', (q, b, me) => ({ deductions: db.deductions.filter(d => me.role === 'manager' || d.userId === me.id).sort((a, c) => c.date.localeCompare(a.date)).map(d => ({ ...d, userName: user(d.userId)?.name })) }));
+R('POST', '/api/payroll/run', 'manager', (q, b) => {
+  const month = b.month; if (!/^\d{4}-\d\d$/.test(month)) throw [400, 'الشهر غير صحيح'];
+  let n = 0;
+  for (const u of db.users.filter(x => x.active)) {
+    if (db.payslips.some(p => p.userId === u.id && p.month === month)) continue;
+    const ded = db.deductions.filter(d => d.userId === u.id && d.date.slice(0, 7) === month);
+    const total = ded.reduce((s, d) => s + d.amount, 0);
+    const unpaidDays = db.leaves.filter(l => l.userId === u.id && l.type === 'unpaid' && l.status === 'approved' && l.from.slice(0, 7) === month).reduce((s, l) => s + l.days, 0);
+    const unpaidCut = Math.round(u.salary / 22 * unpaidDays);
+    const net = Math.max(0, u.salary - total - unpaidCut);
+    db.payslips.push({ id: uid(), userId: u.id, month, base: u.salary, deductions: ded.map(d => ({ amount: d.amount, reason: d.reason })), unpaidCut, net, paidOn: today() });
+    notify(u.id, 'salary', `تم تحويل مرتب ${month}`, `صافي المرتب ${net} ج.م` + (total + unpaidCut ? ` بعد خصم ${total + unpaidCut} ج.م` : '')); n++;
+  }
+  save(); return { created: n };
+});
+R('GET', '/api/payslips', 'any', (q, b, me) => ({ payslips: db.payslips.filter(p => me.role === 'manager' || p.userId === me.id).sort((a, c) => c.month.localeCompare(a.month)).map(p => ({ ...p, userName: user(p.userId)?.name })) }));
+R('GET', '/api/dashboard', 'manager', () => {
+  const d = today(), act = db.users.filter(u => u.active && u.role === 'employee');
+  const rows = act.map(u => { const rec = db.attendance.find(a => a.userId === u.id && a.date === d); const lv = leaveOn(u.id, d); return { id: u.id, name: u.name, dept: u.dept, status: lv ? 'leave' : rec ? (isLate(rec) ? 'late' : 'present') : 'notyet', in: rec?.in || null, out: rec?.out || null }; });
+  const m = today().slice(0, 7); const month = act.map(u => { const s = summarize(monthRows(u.id, m)); return { name: u.name, ...s }; });
+  return { date: d, weekend: !isWork(d), employees: act.length, present: rows.filter(r => r.status === 'present' || r.status === 'late').length, late: rows.filter(r => r.status === 'late').length, onLeave: rows.filter(r => r.status === 'leave').length, pending: db.leaves.filter(l => l.status === 'pending').length, rows, month };
+});
+R('GET', '/api/export/attendance', 'manager', (q) => {
+  const month = q.month || today().slice(0, 7); const out = ['الموظف,القسم,التاريخ,الحالة,حضور,انصراف,ساعات,دقائق تأخير'];
+  const S = { present: 'حاضر', late: 'متأخر', absent: 'غائب', leave: 'إجازة', weekend: 'عطلة', pending: 'لم يسجل بعد' };
+  for (const u of db.users.filter(x => x.role === 'employee')) for (const r of monthRows(u.id, month).reverse()) if (r.status !== 'weekend') out.push([u.name, u.dept, r.date, S[r.status], r.in || '', r.out || '', r.hours ?? '', r.lateMin || ''].join(','));
+  return { csv: '\ufeff' + out.join('\n'), filename: `attendance-${month}.csv` };
+});
+
+
+function localApi(method, p, body, token){
+  const url=new URL(p,'http://x'), q=Object.fromEntries(url.searchParams), b=body||{};
+  for(const r of routes){ if(r.m!==method)continue; const m=r.re.exec('/api'+url.pathname); if(!m)continue;
+    let me=null;
+    if(r.roleNeeded){ me=user(db.sessions[token]); if(!me||!me.active) throw [401,'سجل الدخول أولاً']; if(r.roleNeeded==='manager'&&me.role!=='manager') throw [403,'هذه الصفحة للمدير فقط']; }
+    return r.fn(q,b,me,m.groups||{}); }
+  throw [404,'غير موجود'];
+}
+function resetDemo(){ localStorage.removeItem('hrdemo'); localStorage.removeItem('token'); location.reload(); }
+
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={present:'حاضر',late:'متأخر',absent:'غائب',leave:'إجازة',weekend:'عطلة',pending:'قيد المراجعة',notyet:'لم يسجل بعد',approved:'موافق عليها',rejected:'مرفوضة'};
+const tag=s=>`<span class="tag ${s}">${ST[s]||s}</span>`;
+const money=n=>Number(n).toLocaleString('en-US')+' ج.م';
+let token=localStorage.token,me=null,info=null,tab='home',lastUnread=null;
+async function api(p,method='GET',body){
+  try{ return JSON.parse(JSON.stringify(localApi(method,p,body,token))) }
+  catch(e){ if(Array.isArray(e)){ if(e[0]===401&&token&&p!=='/login'){logout();return {}} throw new Error(e[1]) } console.error(e); throw new Error('خطأ') } }
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function logout(){localStorage.removeItem('token');token=null;me=null;loginView()}
+function loginView(){
+  app.innerHTML=`<div class="login"><form class="card" id="lf"><h1>🕘 نظام الحضور والإجازات</h1><div class="m">سجل دخولك للمتابعة</div>
+  <label>اسم المستخدم</label><input id="u" autocomplete="username" required><label>كلمة المرور</label><input id="p" type="password" autocomplete="current-password" required>
+  <div class="err" id="e"></div><button style="width:100%">دخول</button>
+  <div class="demo"><span id="rs" style="float:left;color:#dc2626;cursor:pointer">إعادة ضبط البيانات</span>حسابات تجريبية (كلمة المرور 1234):<br>مدير: <b data-u="manager">manager</b> · موظف: <b data-u="ahmed">ahmed</b> <b data-u="sara">sara</b> <b data-u="omar">omar</b></div></form></div>`;
+  $('#rs').onclick=()=>{if(confirm('مسح كل البيانات التجريبية؟'))resetDemo()};document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{$('#u').value=b.dataset.u;$('#p').value='1234'});
+  $('#lf').onsubmit=async e=>{e.preventDefault();try{const j=await api('/login','POST',{username:$('#u').value,password:$('#p').value});token=j.token;localStorage.token=token;boot()}catch(x){$('#e').textContent=x.message}}}
+async function boot(){
+  if(!token)return loginView();
+  try{info=await api('/me');if(!info.user)return;me=info.user;lastUnread=info.unread;tab='home';shell()}catch{logout()}}
+const TABS=()=>me.role==='manager'?[['home','لوحة التحكم'],['att','الحضور'],['leaves','طلبات الإجازة'],['pay','المرتبات والخصومات'],['emp','الموظفون'],['notes','الإشعارات']]:[['home','حضوري'],['att','سجل الحضور'],['leaves','إجازاتي'],['pay','مرتبي'],['notes','الإشعارات']];
+function shell(){
+  app.innerHTML=`<header><span class="logo">🕘 الحضور والإجازات</span><span class="sp"></span><span class="m">${esc(me.name)} · ${me.role==='manager'?'مدير':'موظف'}</span>
+  <button class="bell" id="bell">🔔${info.unread?`<i>${info.unread}</i>`:''}</button><button class="s" id="lo">خروج</button></header>
+  <nav>${TABS().map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</nav><main id="v"></main>`;
+  $('#lo').onclick=logout;$('#bell').onclick=()=>go('notes');document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));view()}
+function go(t){tab=t;shell()}
+async function view(){const v=$('#v');try{await VIEWS[me.role==='manager'?'m_'+tab:'e_'+tab](v)}catch(e){v.innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+const monthNow=()=>new Date().toISOString().slice(0,7);
+function attTable(rows){return `<div class="tw"><table><tr><th>التاريخ</th><th>الحالة</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>تأخير</th></tr>${rows.filter(r=>r.status!=='weekend').map(r=>`<tr><td>${r.date}</td><td>${tag(r.status)}</td><td>${r.in||'-'}</td><td>${r.out||'-'}</td><td>${r.hours??'-'}</td><td>${r.lateMin>info.grace?r.lateMin+' د':'-'}</td></tr>`).join('')}</table></div>`}
+const sumCards=s=>`<div class="grid"><div class="card stat"><b>${s.present}</b><span>أيام حضور</span></div><div class="card stat"><b>${s.late}</b><span>مرات تأخير</span></div><div class="card stat"><b>${s.absent}</b><span>أيام غياب</span></div><div class="card stat"><b>${s.leave}</b><span>أيام إجازة</span></div><div class="card stat"><b>${s.hours}</b><span>ساعات عمل</span></div></div>`;
+function notesHtml(list){return list.length?list.map(n=>`<div class="n ${n.read?'':'u'}"><b>${({salary:'💰',deduction:'⚠️',leave:'📅'})[n.kind]||'🔔'} ${esc(n.title)}</b><span>${esc(n.body)}</span><div class="m">${new Date(n.date).toLocaleString('ar-EG')}</div></div>`).join(''):'<div class="m">لا توجد إشعارات</div>'}
+const VIEWS={
+async e_home(v){
+  const [t,b,a,n]=await Promise.all([api('/attendance/today'),api('/leaves/balance'),api('/attendance'),api('/notifications')]);const r=t.record;
+  const state=t.weekend?'اليوم عطلة أسبوعية':t.onLeave?'أنت في إجازة معتمدة اليوم':!r?'لم تسجل الحضور بعد':!r.out?`حضرت الساعة ${r.in}`:`حضور ${r.in} · انصراف ${r.out}`;
+  v.innerHTML=`<div class="card"><div class="m">${t.date} · مواعيد العمل ${info.workStart} - ${info.workEnd}</div><div class="big" id="clk">${t.now}</div><p style="text-align:center">${state}</p>
+  <div class="row"><button id="in" ${r||t.weekend||t.onLeave?'disabled':''}>تسجيل حضور</button><button class="s" id="out" ${!r||r.out?'disabled':''}>تسجيل انصراف</button></div></div>
+  ${sumCards(a.summary)}<div class="card"><h2>رصيد الإجازات</h2>${b.balance.map(x=>`<div style="margin-bottom:10px">${x.name}: ${x.quota-x.used} متبقي من ${x.quota}<div class="bar"><i style="width:${x.used/x.quota*100}%"></i></div></div>`).join('')}</div>
+  <div class="card"><h2>آخر الإشعارات</h2>${notesHtml(n.notifications.slice(0,3))}</div>`;
+  $('#in').onclick=async()=>{try{const j=await api('/attendance/checkin','POST');toast(j.late?`تم التسجيل. متأخر ${j.lateMin} دقيقة`:'تم تسجيل الحضور، يوم موفق');view()}catch(e){toast(e.message)}};
+  $('#out').onclick=async()=>{try{await api('/attendance/checkout','POST');toast('تم تسجيل الانصراف');view()}catch(e){toast(e.message)}}},
+async e_att(v){const a=await api('/attendance?month='+monthNow());v.innerHTML=`<div class="card"><h2>سجل حضور شهر ${a.month}</h2>${sumCards(a.summary)}<br>${attTable(a.rows)}</div>`},
+async e_leaves(v){
+  const [l,b]=await Promise.all([api('/leaves'),api('/leaves/balance')]);const t=new Date().toISOString().slice(0,10);
+  v.innerHTML=`<div class="card"><h2>طلب إجازة جديد</h2><form id="f"><div class="row"><div><label>النوع</label><select id="ty">${Object.entries(info.leaveTypes).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div><div><label>من</label><input type="date" id="fr" min="${t}" required></div><div><label>إلى</label><input type="date" id="to" min="${t}" required></div></div><label>السبب</label><textarea id="re" rows="2"></textarea><div class="err" id="e"></div><button>إرسال الطلب</button></form>
+  <p class="m">الرصيد المتبقي: ${b.balance.map(x=>`${x.name} ${x.quota-x.used}`).join(' · ')}. الجمعة والسبت عطلة ولا تُحسب.</p></div>
+  <div class="card"><h2>طلباتي</h2>${leaveTable(l.leaves,false)}</div>`;
+  $('#f').onsubmit=async e=>{e.preventDefault();try{await api('/leaves','POST',{type:$('#ty').value,from:$('#fr').value,to:$('#to').value,reason:$('#re').value});toast('تم إرسال الطلب للمدير');view()}catch(x){$('#e').textContent=x.message}}},
+async e_pay(v){const [p,d]=await Promise.all([api('/payslips'),api('/deductions')]);v.innerHTML=`<div class="card"><h2>كشوف المرتب</h2>${payHtml(p.payslips)||'<div class="m">لا توجد كشوف بعد</div>'}</div><div class="card"><h2>الخصومات</h2>${dedTable(d.deductions,false)}</div>`},
+async e_notes(v){const n=await api('/notifications');await api('/notifications/read','POST');info.unread=0;lastUnread=0;v.innerHTML=`<div class="card"><h2>الإشعارات</h2>${notesHtml(n.notifications)}</div>`;$('#bell').innerHTML='🔔'},
+async m_home(v){
+  const d=await api('/dashboard');
+  v.innerHTML=`<div class="grid"><div class="card stat"><b>${d.employees}</b><span>موظفين</span></div><div class="card stat"><b>${d.present}</b><span>حاضرون اليوم</span></div><div class="card stat"><b>${d.late}</b><span>متأخرون</span></div><div class="card stat"><b>${d.onLeave}</b><span>في إجازة</span></div><div class="card stat"><b>${d.pending}</b><span>طلبات إجازة معلقة</span></div></div>
+  <div class="card"><h2>حالة اليوم ${d.date}${d.weekend?' (عطلة)':''}</h2><div class="tw"><table><tr><th>الموظف</th><th>القسم</th><th>الحالة</th><th>حضور</th><th>انصراف</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.dept)}</td><td>${tag(r.status)}</td><td>${r.in||'-'}</td><td>${r.out||'-'}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h2>ملخص الشهر</h2><div class="tw"><table><tr><th>الموظف</th><th>حضور</th><th>تأخير</th><th>غياب</th><th>إجازة</th><th>ساعات</th></tr>${d.month.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.present}</td><td>${r.late}</td><td>${r.absent}</td><td>${r.leave}</td><td>${r.hours}</td></tr>`).join('')}</table></div></div>`},
+async m_att(v){
+  const e=(await api('/employees')).employees;v.innerHTML=`<div class="card"><h2>تقرير الحضور</h2><div class="row"><div><label>الموظف</label><select id="u">${e.filter(x=>x.role==='employee').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div><label>الشهر</label><input type="text" placeholder="2026-12" pattern="\d{4}-\d\d" id="mo" value="${monthNow()}"></div></div></div><div id="r"></div>`;
+  const load=async()=>{const a=await api(`/attendance?user=${$('#u').value}&month=${$('#mo').value}`);$('#r').innerHTML=`<div class="card"><h2>${esc(a.user.name)} · ${a.month}</h2>${sumCards(a.summary)}<br>${attTable(a.rows)}</div>`};
+  $('#u').onchange=$('#mo').onchange=load;load()},
+async m_leaves(v){const l=await api('/leaves');v.innerHTML=`<div class="card"><h2>طلبات الإجازة</h2>${leaveTable(l.leaves,true)}</div>`;
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const ap=b.dataset.d==='1',c=$('#c'+b.dataset.id).value;if(!ap&&!c.trim())return toast('اكتب سبب الرفض');try{await api(`/leaves/${b.dataset.id}/decision`,'POST',{approve:ap,comment:c});toast(ap?'تمت الموافقة وتم إشعار الموظف':'تم الرفض وتم إشعار الموظف');view()}catch(e){toast(e.message)}})},
+async m_pay(v){
+  const [e,p,d]=await Promise.all([api('/employees'),api('/payslips'),api('/deductions')]);
+  v.innerHTML=`<div class="card"><h2>تسجيل خصم</h2><form id="df"><div class="row"><div><label>الموظف</label><select id="du">${e.employees.filter(x=>x.role==='employee').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div><label>المبلغ (ج.م)</label><input id="da" type="number" min="1" required></div></div><label>سبب الخصم (يظهر للموظف)</label><input id="dr" required><div class="err" id="e"></div><button>تسجيل الخصم وإشعار الموظف</button></form></div>
+  <div class="card"><h2>صرف المرتبات</h2><div class="row"><div><label>الشهر</label><input type="text" placeholder="2026-12" pattern="\d{4}-\d\d" id="pm" value="${monthNow()}"></div><button id="run">صرف مرتبات الشهر وإشعار الجميع</button></div><p class="m">يحسب الصافي = المرتب الأساسي - خصومات الشهر - خصم الإجازات بدون مرتب.</p></div>
+  <div class="card"><h2>الخصومات</h2>${dedTable(d.deductions,true)}</div><div class="card"><h2>كشوف المرتبات</h2>${payHtml(p.payslips,true)||'<div class="m">لا توجد كشوف بعد</div>'}</div>`;
+  $('#df').onsubmit=async x=>{x.preventDefault();try{await api('/deductions','POST',{userId:$('#du').value,amount:$('#da').value,reason:$('#dr').value});toast('تم تسجيل الخصم وإشعار الموظف');view()}catch(z){$('#e').textContent=z.message}};
+  $('#run').onclick=async()=>{try{const j=await api('/payroll/run','POST',{month:$('#pm').value});toast(j.created?`تم صرف ${j.created} مرتب وإشعار أصحابها`:'كل مرتبات هذا الشهر مصروفة بالفعل');view()}catch(z){toast(z.message)}}},
+async m_emp(v){
+  const e=await api('/employees');v.innerHTML=`<div class="card"><h2>الموظفون</h2><div class="tw"><table><tr><th>الاسم</th><th>المستخدم</th><th>القسم</th><th>الوظيفة</th><th>المرتب</th><th>الصلاحية</th></tr>${e.employees.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.username)}</td><td>${esc(x.dept)}</td><td>${esc(x.title)}</td><td>${money(x.salary)}</td><td>${x.role==='manager'?'مدير':'موظف'}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h2>إضافة موظف</h2><form id="f"><div class="row"><div><label>الاسم</label><input id="n" required></div><div><label>اسم المستخدم (إنجليزي)</label><input id="un" required></div><div><label>كلمة المرور</label><input id="pw" required></div></div><div class="row"><div><label>القسم</label><input id="de"></div><div><label>الوظيفة</label><input id="ti"></div><div><label>المرتب</label><input id="sa" type="number" required></div><div><label>الصلاحية</label><select id="ro"><option value="employee">موظف</option><option value="manager">مدير</option></select></div></div><div class="err" id="e"></div><button>إضافة</button></form></div>`;
+  $('#f').onsubmit=async x=>{x.preventDefault();try{await api('/employees','POST',{name:$('#n').value,username:$('#un').value,password:$('#pw').value,dept:$('#de').value,title:$('#ti').value,salary:$('#sa').value,role:$('#ro').value});toast('تمت إضافة الموظف');view()}catch(z){$('#e').textContent=z.message}}},
+};
+VIEWS.m_notes=VIEWS.e_notes;
+function leaveTable(list,mgr){if(!list.length)return '<div class="m">لا توجد طلبات</div>';return `<div class="tw"><table><tr>${mgr?'<th>الموظف</th>':''}<th>النوع</th><th>من</th><th>إلى</th><th>أيام</th><th>السبب</th><th>الحالة</th>${mgr?'<th>القرار</th>':'<th>ملاحظة المدير</th>'}</tr>${list.map(l=>`<tr>${mgr?`<td>${esc(l.userName)}</td>`:''}<td>${esc(l.typeName)}</td><td>${l.from}</td><td>${l.to}</td><td>${l.days}</td><td>${esc(l.reason)||'-'}</td><td>${tag(l.status)}</td><td>${mgr&&l.status==='pending'?`<input id="c${l.id}" placeholder="ملاحظة (إلزامية عند الرفض)"><div class="row" style="margin-top:6px"><button class="g" data-d="1" data-id="${l.id}">موافقة</button><button class="r" data-d="0" data-id="${l.id}">رفض</button></div>`:esc(l.comment)||'-'}</td></tr>`).join('')}</table></div>`}
+function dedTable(list,mgr){if(!list.length)return '<div class="m">لا توجد خصومات</div>';return `<div class="tw"><table><tr><th>التاريخ</th>${mgr?'<th>الموظف</th>':''}<th>المبلغ</th><th>السبب</th></tr>${list.map(d=>`<tr><td>${d.date}</td>${mgr?`<td>${esc(d.userName)}</td>`:''}<td>${money(d.amount)}</td><td>${esc(d.reason)}</td></tr>`).join('')}</table></div>`}
+function payHtml(list,mgr){return list.map(p=>`<div class="pay"><b>${mgr?esc(p.userName)+' · ':''}مرتب ${p.month}</b> <span class="m">صُرف ${p.paidOn}</span><div class="l"><span>الأساسي</span><span>${money(p.base)}</span></div>${p.deductions.map(d=>`<div class="l"><span>خصم: ${esc(d.reason)}</span><span>- ${money(d.amount)}</span></div>`).join('')}${p.unpaidCut?`<div class="l"><span>إجازة بدون مرتب</span><span>- ${money(p.unpaidCut)}</span></div>`:''}<div class="l"><b>الصافي</b><b>${money(p.net)}</b></div></div>`).join('')}
+setInterval(async()=>{if(!me)return;try{const i=await api('/me');if(lastUnread!==null&&i.unread>lastUnread){toast('🔔 لديك إشعار جديد');info.unread=i.unread;const b=$('#bell');if(b)b.innerHTML=`🔔<i>${i.unread}</i>`}lastUnread=i.unread}catch{}},8000);
+boot();
+</script></body></html>
