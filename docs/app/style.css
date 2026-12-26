@@ -484,3 +484,57 @@ button.hr-cell-name:hover { text-decoration: underline; text-underline-offset: 3
     .hr-hero { padding: 0 0 2px; }
     .hr-main { gap: 11px; }
 }
+
+.hr-toolbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hr-bulk { border: 1px solid var(--hr-line); border-radius: 12px; padding: 12px; background: var(--hr-wash); display: flex; flex-direction: column; gap: 8px; }
+.hr-bulk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+.hr-inline-edit { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.hr-input-sm { min-height: 30px; padding: 4px 8px; font-size: 12px; }
+.hr-input-amount { max-width: 90px; }
+.hr-tag { font-style: normal; font-size: 9.5px; font-weight: 600; color: var(--hr-ochre); background: var(--hr-ochre-wash); border-radius: 20px; padding: 1px 6px; margin-inline-start: 6px; }
+.hr-ded-empty { font-size: 11.5px; color: var(--hr-ink3); }
+.hr-ded-manual { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--hr-line); }
+.hr-ded-manual-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; font-size: 11.5px; }
+.hr-ded-manual-row b { color: var(--hr-red); }
+.hr-ded-add { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--hr-line); flex-wrap: wrap; }
+.hr-ded-add select { flex: 1 1 160px; max-width: 260px; }
+.hr-link-danger { color: var(--hr-red); }
+.hr-reason-add { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; align-items: end; }
+@media (max-width: 767px) {
+    .hr-bulk-row { grid-template-columns: 1fr 1fr; }
+    .hr-reason-add { grid-template-columns: 1fr; }
+    .hr-ded-add select { max-width: none; }
+}
+@media (min-width: 900px) {
+    .hr-bulk { padding: 10px; gap: 6px; }
+    .hr-ded-manual-row { font-size: 11px; }
+    .hr-tag { font-size: 9px; }
+}
+
+/* ---- desktop: tighter product chrome (v3) ---- */
+@media (min-width: 900px) {
+    .hr-main { padding-top: 12px; gap: 10px; }
+    .hr-mark { width: 26px; height: 26px; border-radius: 8px; font-size: 14px; }
+    .hr-brand-name { font-size: 14px; }
+    .hr-brand-sub { font-size: 10px; }
+    .hr-user-name { font-size: 11.5px; }
+    .hr-tab { padding: 6px 9px 7px; font-size: 11.5px; }
+    .hr-tab-count { font-size: 9.5px; }
+    .hr-card { padding: 10px 12px; }
+    .hr-hero-title { font-size: 20px; }
+    .hr-hero-sub { font-size: 11.5px; }
+    .hr-hero-number { font-size: 16px; }
+    .hr-stats { gap: 6px; }
+    .hr-stat { padding: 7px 10px; border-radius: 9px; }
+    .hr-stat-label { font-size: 10px; }
+    .hr-stat-value { font-size: 16.5px; }
+    .hr-stats-4 .hr-stat-value { font-size: 15.5px; }
+    .hr-stat-hint { font-size: 9.5px; }
+    .hr-pending { padding: 6px 0; }
+    .hr-pending-name { font-size: 12px; }
+    .hr-pending-reason { font-size: 10.5px; margin-top: 2px; }
+    .hr-pending-dates { font-size: 11px; }
+    .hr-table tbody td { padding: 5px 8px; }
+    .hr-btn-xs { min-height: 22px; padding: 2px 7px; font-size: 10px; }
+    .hr-section-title { font-size: 14px; }
+}
