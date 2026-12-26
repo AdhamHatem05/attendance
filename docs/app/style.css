@@ -927,3 +927,34 @@ body { background: var(--paper, #f5efe3); }
 @media (max-width: 767px) {
     .hr-reset-grid { grid-template-columns: 1fr; }
 }
+
+/* attendance import, printed ledger */
+.hr-imp { border: 1px solid var(--rule); background: var(--paper2); margin: 0 0 14px; }
+.hr-imp-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; }
+.hr-imp-title { display: block; font-family: "Amiri", serif; font-weight: 700; font-size: 15px; }
+.hr-imp-sub { display: block; font-size: 11px; color: var(--ink3); margin-top: 2px; max-width: 640px; }
+.hr-imp-body { border-top: 1px solid var(--rule); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.hr-imp-sources { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.hr-imp-source { display: flex; flex-direction: column; gap: 6px; }
+.hr-imp-inline { display: flex; align-items: center; gap: 8px; }
+.hr-imp-file { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.hr-imp-url { flex: 1; background: var(--paper); font-size: 12px; }
+.hr-imp-error { margin: 0; font-size: 12px; color: var(--accent); border-inline-start: 2px solid var(--accent); padding-inline-start: 8px; }
+.hr-imp-done { margin: 0; font-size: 12px; color: var(--ink); border-inline-start: 2px solid var(--ink); padding-inline-start: 8px; }
+.hr-imp-warn { margin: 0; font-size: 11.5px; color: var(--ink2); }
+.hr-imp-result { border-top: 1px solid var(--rule-soft); padding-top: 10px; display: flex; flex-direction: column; gap: 9px; }
+.hr-imp-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.hr-imp-stats > div { display: flex; flex-direction: column; gap: 2px; border-inline-start: 1px solid var(--rule-soft); padding-inline-start: 8px; }
+.hr-imp-stats > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.hr-imp-stats span { font-size: 10px; color: var(--ink3); letter-spacing: 0.04em; }
+.hr-imp-stats b { font-size: 14px; font-feature-settings: "tnum" 1, "lnum" 1; }
+.hr-imp-name { font-size: 11.5px !important; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-imp-block { display: flex; flex-direction: column; gap: 6px; }
+.hr-imp-label { font-size: 10.5px; color: var(--ink3); letter-spacing: 0.06em; }
+.hr-imp-table { background: var(--paper); }
+.hr-imp-commit { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--rule-soft); padding-top: 10px; }
+.hr-imp-commit .hr-field { min-width: 220px; }
+@media (max-width: 900px) {
+    .hr-imp-sources { grid-template-columns: 1fr; }
+    .hr-imp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
