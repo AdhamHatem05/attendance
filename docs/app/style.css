@@ -363,3 +363,124 @@ button.hr-cell-name:hover { text-decoration: underline; text-underline-offset: 3
     .hr-ded-panel { text-align: start; }
     .hr-table tbody td .hr-ded-cell { justify-content: flex-end; }
 }
+
+/* desktop density: tighter type, cards and rows; phones keep the larger scale */
+@media (min-width: 900px) {
+    .hr-app, .hr-login { font-size: 12.5px; }
+    .hr-main { padding-top: 14px; gap: 12px; }
+    .hr-hero-title { font-size: 22px; letter-spacing: -0.015em; }
+    .hr-hero-sub { font-size: 12px; margin-top: 3px; }
+    .hr-eyebrow { font-size: 11px; margin-bottom: 2px; }
+    .hr-hero-number { font-size: 18px; }
+    .hr-hero-badge { font-size: 10.5px; }
+    .hr-hero-side { padding: 6px 10px; border-radius: 10px; }
+    .hr-appbar { padding: 10px 36px; }
+    .hr-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 15px; }
+    .hr-brand-name { font-size: 15px; }
+    .hr-brand-sub { font-size: 10.5px; }
+    .hr-user-name { font-size: 12px; }
+    .hr-user-role { font-size: 10px; }
+    .hr-ghost-btn { padding: 5px 9px; min-height: 28px; font-size: 11px; }
+    .hr-tab { padding: 7px 10px 9px; font-size: 12px; }
+    .hr-tab-count { font-size: 10px; padding: 0 6px; }
+    .hr-card { padding: 12px 14px; border-radius: 12px; }
+    .hr-section-title { font-size: 14.5px; }
+    .hr-section-label { font-size: 10px; }
+    .hr-section-head { margin-bottom: 8px; }
+    .hr-link-btn { font-size: 11px; }
+    .hr-stats { gap: 8px; }
+    .hr-stat { padding: 9px 11px; border-radius: 10px; }
+    .hr-stat-label { font-size: 10.5px; }
+    .hr-stat-value { font-size: 19px; line-height: 1.2; }
+    .hr-stat-hint { font-size: 10px; }
+    .hr-table { font-size: 12px; }
+    .hr-table thead th { padding: 7px 9px; font-size: 10px; }
+    .hr-table tbody td { padding: 6px 9px; }
+    .hr-table tfoot td { padding: 8px 9px; }
+    .hr-cell-name { font-size: 12px; }
+    .hr-cell-sub { font-size: 10px; }
+    .hr-cell-note { font-size: 10.5px; }
+    .hr-pending { padding: 8px 0; }
+    .hr-pending-name { font-size: 12.5px; }
+    .hr-pending-meta { font-size: 10px; }
+    .hr-pending-dates { font-size: 11.5px; }
+    .hr-pending-days { font-size: 10px; }
+    .hr-pending-reason { font-size: 11px; margin-top: 5px; }
+    .hr-pending-actions { margin-top: 7px; }
+    .hr-decide { padding: 9px; gap: 7px; }
+    .hr-btn { min-height: 32px; padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+    .hr-btn-sm { min-height: 28px; font-size: 11px; padding: 5px 10px; }
+    .hr-btn-xs { min-height: 24px; font-size: 10.5px; padding: 3px 8px; }
+    .hr-input { min-height: 34px; padding: 7px 10px; font-size: 12.5px; }
+    .hr-textarea { min-height: 52px; }
+    .hr-chip { min-height: 26px; padding: 4px 10px; font-size: 11px; }
+    .hr-seg button { min-height: 30px; font-size: 12px; }
+    .hr-seg { border-radius: 9px; padding: 3px; }
+    .hr-clock-card { padding: 12px 14px; }
+    .hr-clock-value { font-size: 22px; }
+    .hr-clock-kind { font-size: 10px; }
+    .hr-balance-card { padding: 9px 11px; border-radius: 10px; gap: 5px; }
+    .hr-balance-big { font-size: 17px; }
+    .hr-balance-title, .hr-balance-foot { font-size: 10px; }
+    .hr-slip-row { padding: 7px 0; font-size: 12px; }
+    .hr-slip-row b { font-size: 12.5px; }
+    .hr-slip-net b { font-size: 18px; }
+    .hr-slip-foot { font-size: 10.5px; padding-top: 7px; }
+    .hr-alert { padding: 9px 12px; border-radius: 10px; }
+    .hr-alert-text { font-size: 12px; }
+    .hr-mini-list li { padding: 6px 0; gap: 8px; }
+    .hr-mini-name { font-size: 12px; }
+    .hr-mini-sub { font-size: 10px; }
+    .hr-mini-value { font-size: 11.5px; }
+    .hr-note { font-size: 11px; padding: 8px 11px; line-height: 1.55; }
+    .hr-facts li { padding: 6px 0; font-size: 11.5px; }
+    .hr-facts b { font-size: 12.5px; }
+    .hr-foot { margin-top: 12px; padding-top: 8px; font-size: 10px; }
+    .hr-two { gap: 12px; }
+    .hr-form { gap: 9px; }
+    .hr-request-list li { padding: 7px 0; }
+    .hr-request-type { font-size: 12px; }
+    .hr-rules-list { font-size: 11.5px; gap: 4px; }
+    .hr-login { max-width: 400px; }
+    .hr-login-title { font-size: 24px; }
+    .hr-login-sub { font-size: 11.5px; }
+    .hr-login-card { padding: 16px; gap: 10px; }
+    .hr-login-notes { font-size: 11px; gap: 5px; }
+    .hr-picker { max-height: 210px; }
+    .hr-picker-row { padding: 6px 9px; }
+    .hr-picker-name { font-size: 12px; }
+    .hr-table tbody tr:hover td { background: rgba(43, 33, 36, 0.025); }
+}
+
+@media (min-width: 900px) {
+    .hr-pending { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top actions" "reason reason"; column-gap: 14px; align-items: center; padding: 7px 0; }
+    .hr-pending-top { grid-area: top; }
+    .hr-pending-reason { grid-area: reason; padding-inline-start: 0; margin: 1px 0 0; }
+    .hr-pending-actions { grid-area: actions; margin-top: 0; padding-inline-start: 0; }
+    .hr-pending.is-open .hr-pending-actions { display: none; }
+    .hr-decide { grid-column: 1 / -1; margin-top: 8px; }
+    .hr-pending-when { flex-direction: row; align-items: baseline; gap: 8px; }
+    .hr-stats-4 .hr-stat-value { font-size: 18px; }
+    .hr-hero { align-items: center; }
+}
+
+@media (min-width: 900px) {
+    .hr-table .hr-cell-name { line-height: 1.3; }
+    .hr-table .hr-cell-sub { line-height: 1.3; }
+    .hr-table .hr-avatar { width: 26px !important; height: 26px !important; font-size: 9px !important; }
+    .hr-table tbody td { padding: 5px 9px; }
+    .hr-pending-name, .hr-pending-meta, .hr-pending-dates, .hr-pending-days { line-height: 1.35; }
+    .hr-pending .hr-avatar { width: 28px !important; height: 28px !important; font-size: 10px !important; }
+    .hr-mini-name, .hr-mini-sub { line-height: 1.35; }
+    .hr-user-name, .hr-user-role { line-height: 1.3; }
+    .hr-slip-row span { line-height: 1.45; }
+    .hr-slip-ded i { line-height: 1.4; }
+    .hr-pill { line-height: 1.3; padding: 2px 8px; }
+    .hr-balance-title, .hr-balance-foot { line-height: 1.35; }
+    .hr-stat-label, .hr-stat-hint { line-height: 1.35; }
+    .hr-table thead th { line-height: 1.3; }
+    .hr-card { padding: 11px 13px; }
+    .hr-stats { gap: 7px; }
+    .hr-hero { padding: 0 0 2px; }
+    .hr-main { gap: 11px; }
+}
