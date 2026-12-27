@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>ميدان الحصري — سواقة في ٦ أكتوبر</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="game-wrap">
+  <canvas id="scene" aria-label="لعبة قيادة ثلاثية الأبعاد في ميدان الحصري"></canvas>
+
+  <div class="hud">
+    <div class="topbar">
+      <div class="track" aria-label="أسماء الأماكن">
+        <div class="track-line"></div>
+        <div class="track-dot" id="trackDot"></div>
+        <span class="track-label is-active">ميدان الحصري</span>
+        <span class="track-label">شارع الحصري</span>
+        <span class="track-label">مسجد الحصري</span>
+        <span class="track-label">سوق الحصري</span>
+      </div>
+      <div class="chip" id="zoneChip">
+        <span class="chip-zone" id="zoneName">ميدان الحصري</span>
+        <span class="chip-sep">•</span>
+        <span class="chip-dist" id="distance">0 م</span>
+      </div>
+    </div>
+
+    <div class="btnbar">
+      <button class="btn" id="btnReset" type="button">إعادة</button>
+      <button class="btn" id="btnCamera" type="button">الكاميرا</button>
+      <button class="btn" id="btnHelp" type="button">تعليمات</button>
+    </div>
+
+    <div class="help" id="helpPanel">
+      <p><b>القيادة:</b> W أو ↑ بنزين، S أو ↓ فرامل ورجوع، A و D أو ← → توجيه، مسافة = فرامل اليد، R إعادة، C تغيير الكاميرا.</p>
+      <p><b>على الموبايل:</b> استخدم الأزرار تحت الشاشة، والأفضل تلف الموبايل أفقي.</p>
+    </div>
+
+    <div class="mapbox">
+      <canvas id="minimap" width="150" height="210"></canvas>
+    </div>
+
+    <div class="speedo">
+      <span class="speed-num" id="speedValue">0</span>
+      <span class="speed-unit">كم/س</span>
+      <span class="fps" id="fps"></span>
+    </div>
+
+    <div class="touch" id="touchControls">
+      <div class="touch-steer">
+        <button class="tbtn" id="btnLeft" type="button" aria-label="يسار">◀</button>
+        <button class="tbtn" id="btnRight" type="button" aria-label="يمين">▶</button>
+      </div>
+      <div class="touch-pedals">
+        <button class="tbtn tbtn-brake" id="btnBrake" type="button" aria-label="فرامل">فرامل</button>
+        <button class="tbtn tbtn-gas" id="btnGas" type="button" aria-label="بنزين">بنزين</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="start" id="startOverlay">
+    <div class="start-card">
+      <h1>ميدان الحصري</h1>
+      <p>سواقة حرة في ميدان الحصري، ٦ أكتوبر — بمسجد الحصري والشوارع اللي حواليه.</p>
+      <button class="start-btn" id="startBtn" type="button">ابدأ القيادة</button>
+      <p class="start-hint">W / ↑ بنزين · S / ↓ فرامل · A D توجيه</p>
+    </div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="textures.js"></script>
+<script src="game.js"></script>
+<script>
+  (function () {
+    var canvas = document.getElementById('scene');
+    window.HossaryGame.start(canvas, {});
+    var overlay = document.getElementById('startOverlay');
+    document.getElementById('startBtn').addEventListener('click', function () {
+      overlay.classList.add('is-hidden');
+      window.focus();
+    });
+    setTimeout(function () { if (window.__hossary) window.__hossary.ready = true; }, 100);
+
+    // URL options used for screenshots and sharing a starting view:
+    // ?nointro=1  ?x=..&z=..&yaw=..&speed=..  ?cam=0|1|2
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.has('nointro')) overlay.classList.add('is-hidden');
+      var g = window.__hossary;
+      if (g && q.has('x')) g.setPose(parseFloat(q.get('x')), parseFloat(q.get('z')), parseFloat(q.get('yaw') || '3.14159'), parseFloat(q.get('speed') || '0')); g.snap();
+      if (g && q.has('cam')) { g.state.camMode = parseInt(q.get('cam'), 10) || 0; g.snap(); }
+      if (g && q.has('dbg')) {
+        setTimeout(function () {
+          var info = g.renderer.info;
+          var d = document.createElement('div'); d.id = 'dbgout';
+          d.textContent = 'DBG ' + JSON.stringify({
+            cam: [g.camera.position.x.toFixed(1), g.camera.position.y.toFixed(1), g.camera.position.z.toFixed(1)],
+            fov: g.camera.fov.toFixed(1),
+            mode: g.state.camMode,
+            car: [g.state.x.toFixed(1), g.state.z.toFixed(1), g.state.yaw.toFixed(2)],
+            calls: info.render.calls, tris: info.render.triangles,
+            kids: g.scene.children.length
+          });
+          document.body.appendChild(d);
+        }, 1200);
+      }
+    } catch (e) {}
+
+    if (/selftest/.test(location.search)) {
+      setTimeout(function () {
+        var g = window.__hossary, out = {};
+        try {
+          g.reset(); g.input.throttle = 1;
+          var z0 = g.state.z;
+          g.tick(1 / 60, 300);
+          out.speed5s = +g.state.speed.toFixed(2);
+          out.movedZ = +(g.state.z - z0).toFixed(2);
+          g.input.steer = 1; g.tick(1 / 60, 120);
+          out.yawSteer = +g.state.yaw.toFixed(3);
+          g.input.steer = 0; g.input.throttle = 0; g.input.brake = 1;
+          g.tick(1 / 60, 240);
+          out.speedBrake = +g.state.speed.toFixed(2);
+          g.input.brake = 0;
+          g.setPose(20, 0, Math.PI / 2, 0); g.input.throttle = 1; g.tick(1 / 60, 600);
+          out.posWall = [+g.state.x.toFixed(2), +g.state.z.toFixed(2)];
+          out.speedWall = +g.state.speed.toFixed(2);
+          g.input.throttle = 0;
+          out.fps = g.fps || 0;
+        } catch (e) { out.error = String(e); }
+        document.title = 'SELFTEST ' + JSON.stringify(out);
+        var d = document.createElement('div'); d.id = 'selftest'; d.textContent = document.title; document.body.appendChild(d);
+      }, 600);
+    }
+  })();
+</script>
+</body>
+</html>
