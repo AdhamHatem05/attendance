@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Loading Linux…</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+  body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #term{
+    position:absolute;inset:0;box-sizing:border-box;
+    padding:6px 8px;overflow:hidden;
+    background:#000;color:#cfcfcf;
+    font-family:ui-monospace,SFMono-Regular,"DejaVu Sans Mono",Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.32;
+    white-space:pre-wrap;word-break:break-all;
+    text-shadow:0 0 1px rgba(255,255,255,.10);
+  }
+  #term .ln{display:block;min-height:1.32em}
+  .ok{color:#4ec94e}
+  .warn{color:#d7b45a}
+  .dim{color:#7a7a7a}
+  .hi{color:#eeeeee}
+  .art{color:#f0f0f0;font-size:1.18em;line-height:1.06}
+  .cur{display:inline-block;width:.58em;height:1em;background:#cfcfcf;vertical-align:-2px;animation:bl 1.05s steps(1) infinite}
+  @keyframes bl{0%,49%{opacity:1}50%,100%{opacity:0}}
+  #end{
+    position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:28px;box-sizing:border-box;background:#f4f4f2;color:#1b1b1b;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;
+  }
+  #end h1{margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em}
+  #end p{margin:0;font-size:14px;line-height:1.5;color:#4a4a4a;max-width:22em}
+  #end button{
+    margin-top:6px;border:0;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:600;
+    background:#1b1b1b;color:#fff;font-family:inherit
+  }
+  #end .tiny{font-size:12px;color:#8a8a8a}
+</style>
+</head>
+<body>
+<div id="term"></div>
+<div id="end">
+  <h1>That was the prank</h1>
+  <p>Fake boot screen. Nothing was installed, no files were touched, and nothing on the phone changed.</p>
+  <button id="again" type="button">Play it again</button>
+  <div class="tiny">Tap the screen while it plays to go full screen.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var term = document.getElementById("term");
+  var params = new URLSearchParams(location.search);
+  var freezeAt = params.has("t") ? parseFloat(params.get("t")) : null;
+  var isApp = !!(window.Android && window.Android.done);
+
+  function sizeText() {
+    var w = window.innerWidth || 400;
+    var fs = Math.round(w / 34);
+    if (fs > 13) fs = 13;
+    if (fs < 9) fs = 9;
+    term.style.fontSize = fs + "px";
+  }
+  sizeText();
+  window.addEventListener("resize", sizeText);
+
+  function addLine(html, cls) {
+    var d = document.createElement("div");
+    d.className = "ln" + (cls ? " " + cls : "");
+    d.innerHTML = html || "&nbsp;";
+    term.appendChild(d);
+    while (term.scrollHeight > term.clientHeight && term.children.length > 1) {
+      term.removeChild(term.firstChild);
+    }
+    return d;
+  }
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function k(stamp, msg, cls) {
+    var pad = ("    " + stamp).slice(-12);
+    return '<span class="dim">[' + pad + "]</span> <span" + (cls ? ' class="' + cls + '"' : "") + ">" + esc(msg) + "</span>";
+  }
+
+  var TUX = [
+    "    .--.",
+    "   |o_o |",
+    "   |:_/ |",
+    "  //   \\ \\",
+    " (|     | )",
+    "/'\\_   _/`\\",
+    "\\___)=(___/"
+  ];
+
+  var events = [];
+  function at(t, fn) { events.push({ at: t, fn: fn }); }
+
+  // GRUB hand-off
+  at(300, function () { addLine('<span class="hi">Loading Linux 6.8.0-45-generic ...</span>'); });
+  at(560, function () { addLine('<span class="hi">Loading initial ramdisk ...</span>'); });
+  at(820, function () { addLine(""); });
+
+  var KERNEL = [
+    ["0.000000", "Linux version 6.8.0-45-generic (buildd@lcy02) (gcc 13.2.0)"],
+    ["0.000000", "Command line: BOOT_IMAGE=/vmlinuz-6.8.0-45-generic root=/dev/mapper/vg-root ro quiet splash"],
+    ["0.000000", "KERNEL supported cpus:"],
+    ["0.000000", "  Intel GenuineIntel"],
+    ["0.000000", "  AMD AuthenticAMD"],
+    ["0.000000", "x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'"],
+    ["0.000000", "BIOS-provided physical RAM map:"],
+    ["0.000000", "BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable"],
+    ["0.004000", "NX (Execute Disable) protection: active"],
+    ["0.012345", "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.GPP2]", "warn"],
+    ["0.028456", "smpboot: Allowing 8 CPUs, 0 hotplug CPUs"],
+    ["0.045678", "clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x2a2f0b0f0a0"],
+    ["0.089123", "PCI: Using configuration type 1 for base access"],
+    ["0.134567", "usb usb1: New USB device found, idVendor=1d6b, idProduct=0002"],
+    ["0.201234", "EXT4-fs (dm-0): mounted filesystem with ordered data mode"],
+    ["0.287654", "systemd[1]: systemd 255.4-1ubuntu8.6 running in system mode (+PAM +AUDIT +SELINUX)"],
+    ["0.312345", "systemd[1]: Set hostname to <adham-pc>."],
+    ["0.400120", "random: crng init done"]
+  ];
+  var kt = 1000;
+  for (var i = 0; i < KERNEL.length; i++) {
+    (function (row, when) {
+      at(when, function () { addLine(k(row[0], row[1], row[2])); });
+    })(KERNEL[i], kt);
+    kt += 112;
+  }
+
+  at(3280, function () { addLine(""); });
+  at(3360, function () {
+    for (var j = 0; j < TUX.length; j++) addLine(TUX[j], "art");
+    addLine("");
+  });
+
+  var SYS = [
+    ["ok", "Created slice system-getty.slice."],
+    ["ok", "Started Journal Service."],
+    ["dim", "Starting Flush Journal to Persistent Storage..."],
+    ["ok", "Finished Flush Journal to Persistent Storage."],
+    ["ok", "Started udev Kernel Device Manager."],
+    ["ok", "Reached target Local File Systems."],
+    ["dim", "Mounting /boot/efi..."],
+    ["ok", "Mounted /boot/efi."],
+    ["ok", "Reached target Sound Card."],
+    ["dim", "Starting Network Manager..."],
+    ["ok", "Started Network Manager."],
+    ["ok", "Reached target Network."],
+    ["ok", "Started GNOME Display Manager."]
+  ];
+  var st = 4100;
+  var barStart = 0, barDur = 1500, barEl = null;
+  for (var s = 0; s < SYS.length; s++) {
+    (function (row, when) {
+      at(when, function () {
+        if (row[0] === "ok") addLine('<span class="ok">[  OK  ]</span> ' + esc(row[1]));
+        else addLine('         <span class="dim">' + esc(row[1]) + "</span>");
+      });
+    })(SYS[s], st);
+    st += 195;
+    if (s === 5) { barStart = st + 40; st += 60; }
+  }
+
+  function barText(p) {
+    var total = 14;
+    var fill = Math.round(total * p);
+    var bar = "";
+    for (var x = 0; x < total; x++) bar += x < fill ? "#" : ".";
+    var pct = ("  " + Math.round(p * 100)).slice(-3);
+    return "         Loading drivers [" + bar + "] " + pct + "%";
+  }
+  at(barStart, function () {
+    barEl = addLine('<span class="dim">' + esc(barText(0)) + "</span>");
+  });
+
+  var afterBar = barStart + barDur + 60;
+  at(afterBar, function () {
+    if (barEl && barEl.parentNode) {
+      barEl.innerHTML = '<span class="ok">[  OK  ]</span> Loaded essential drivers.';
+      barEl = null;
+    }
+  });
+  at(afterBar + 190, function () { addLine('<span class="ok">[  OK  ]</span> Reached target Graphical Interface.'); });
+  at(afterBar + 430, function () { addLine(""); });
+  at(afterBar + 580, function () { addLine('<span class="hi">Ubuntu 24.04.1 LTS</span> <span class="dim">adham-pc tty1</span>'); });
+  at(afterBar + 720, function () { addLine(""); });
+  at(afterBar + 790, function () { addLine('<span class="hi">adham-pc login:</span> <span class="cur"></span>'); });
+
+  var END = afterBar + 2050;
+
+  var t0 = 0, idx = 0, finished = false;
+  function tick(now) {
+    if (!t0) t0 = now;
+    var el = now - t0;
+    while (idx < events.length && events[idx].at <= el) { events[idx].fn(); idx++; }
+    if (barEl) {
+      var p = (el - barStart) / barDur;
+      if (p > 1) p = 1;
+      if (p < 0) p = 0;
+      barEl.innerHTML = '<span class="dim">' + esc(barText(p)) + "</span>";
+    }
+    if (!finished && el >= END) { finished = true; finish(); return; }
+    requestAnimationFrame(tick);
+  }
+
+  function finish() {
+    if (isApp) { try { window.Android.done(); } catch (e) {} return; }
+    term.style.display = "none";
+    document.getElementById("end").style.display = "flex";
+    document.getElementById("again").addEventListener("click", function () { location.href = location.pathname; });
+  }
+
+  function goFullscreen() {
+    if (isApp) return;
+    var el = document.documentElement;
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fn && !document.fullscreenElement) {
+      try { fn.call(el, { navigationUI: "hide" }); } catch (e) { try { fn.call(el); } catch (e2) {} }
+    }
+  }
+  document.addEventListener("touchstart", goFullscreen, { once: true, passive: true });
+  document.addEventListener("click", goFullscreen, { once: true });
+
+  if (freezeAt !== null) {
+    for (var f = 0; f < events.length; f++) if (events[f].at <= freezeAt * 1000) events[f].fn();
+    if (barEl) {
+      var pz = (freezeAt * 1000 - barStart) / barDur;
+      if (pz > 1) pz = 1;
+      if (pz < 0) pz = 0;
+      barEl.innerHTML = '<span class="dim">' + esc(barText(pz)) + "</span>";
+    }
+    if (freezeAt * 1000 >= END) finish();
+  } else {
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>
